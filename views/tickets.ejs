@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>טיקטים</title>
+  <style>
+    body {
+      background-color: #121212;
+      color: #fff;
+      font-family: "Segoe UI", sans-serif;
+      padding: 20px;
+    }
+    h1 {
+      color: #44ff44;
+      text-align: center;
+    }
+    .ticket {
+      background: #1e1e1e;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(68, 255, 68, 0.3);
+    }
+    .ticket button {
+      background: #44ff44;
+      color: #000;
+      border: none;
+      padding: 10px 15px;
+      margin-top: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .ticket .log {
+      display: none;
+      margin-top: 15px;
+      border-top: 1px solid #444;
+      padding-top: 10px;
+    }
+    .ticket pre {
+      white-space: pre-wrap;
+      background: #2a2a2a;
+      padding: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📂 טיקטים שמורים</h1>
+  <% logs.forEach(ticket => { %>
+    <div class="ticket">
+      <strong>📌 ערוץ:</strong> <%= ticket.id %>
+      <br>
+      <button onclick="toggleLog('<%= ticket.id %>')">👁️ הצג / הסתר שיחה</button>
+      <div id="log-<%= ticket.id %>" class="log">
+        <% ticket.messages.forEach(msg => { %>
+          <pre><strong><%= msg.user %></strong>: <%= msg.content %></pre>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+
+  <script>
+    function toggleLog(id) {
+      const log = document.getElementById(`log-${id}`);
+      log.style.display = log.style.display === 'none' || !log.style.display ? 'block' : 'none';
+    }
+  </script>
+</body>
+</html>

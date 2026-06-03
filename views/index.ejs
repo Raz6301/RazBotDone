@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RazBot - לוח בקרה</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Inter', 'Segoe UI', sans-serif; }</style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">🤖</div>
+          <div>
+            <div class="logo-text">RazBot</div>
+            <div class="logo-sub">Dashboard v2.0</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#stats" data-section="stats"><span class="nav-icon">📊</span> סטטיסטיקות</a></li>
+          <li><a href="#joinchart" data-section="joinchart"><span class="nav-icon">📈</span> גרף הצטרפויות</a></li>
+          <li><a href="#giveaways" data-section="giveaways"><span class="nav-icon">🎁</span> הגרלות</a></li>
+          <li><a href="#welcome" data-section="welcome"><span class="nav-icon">👋</span> ברוכים הבאים</a></li>
+          <li><a href="#filters" data-section="filters"><span class="nav-icon">🛡️</span> סינון</a></li>
+          <li><a href="#antispam" data-section="antispam"><span class="nav-icon">🔇</span> אנטי-ספאם</a></li>
+          <li><a href="#levels" data-section="levels"><span class="nav-icon">⭐</span> רמות XP</a></li>
+          <li><a href="#autoreplies" data-section="autoreplies"><span class="nav-icon">🤖</span> תגובות אוטו</a></li>
+          <li><a href="#scheduled" data-section="scheduled"><span class="nav-icon">�</span> הודעות מתוזמנות</a></li>
+          <li><a href="#reactionroles" data-section="reactionroles"><span class="nav-icon">🏷️</span> Reaction Roles</a></li>
+          <li><a href="#ticket" data-section="ticket"><span class="nav-icon">🎟️</span> טיקטים</a></li>
+          <li><a href="#invites" data-section="invites"><span class="nav-icon">📨</span> מי הזמין את מי</a></li>
+          <li><a href="#auditlog" data-section="auditlog"><span class="nav-icon">📋</span> לוג פעולות</a></li>
+          <li><a href="#backup" data-section="backup"><span class="nav-icon">💾</span> גיבוי ויצוא</a></li>
+          <li><a href="#botstatus" data-section="botstatus"><span class="nav-icon">🔄</span> סטטוס בוט</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span style="font-size:12px;color:var(--text-muted);">מחובר ופעיל</span>
+        <a href="/logout" style="font-size:11px;color:#ef4444;text-decoration:none;margin-right:auto;">🔓 התנתק</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- ===== Stats ===== -->
+      <section id="stats" class="dashboard-card">
+        <h2><span class="section-icon">📊</span> סטטיסטיקות שרת</h2>
+        <div class="stats-box">
+          <div class="stat">
+            <div class="stat-icon">👥</div>
+            <strong><%= stats.users %></strong>
+            <div class="stat-label">משתמשים</div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon">💬</div>
+            <strong><%= stats.channels %></strong>
+            <div class="stat-label">חדרים</div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon">🏷️</div>
+            <strong><%= stats.roles %></strong>
+            <div class="stat-label">רולים</div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon">🎁</div>
+            <strong id="activeGiveawayCount">0</strong>
+            <div class="stat-label">הגרלות פעילות</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Join Chart ===== -->
+      <section id="joinchart" class="dashboard-card">
+        <h2><span class="section-icon">📈</span> גרף הצטרפויות</h2>
+        <div class="date-filter">
+          <label>מתאריך:</label>
+          <input type="date" id="startDate">
+          <label>עד תאריך:</label>
+          <input type="date" id="endDate">
+          <button class="btn-primary btn-sm" onclick="filterJoinChart()">🔍 סנן</button>
+          <button class="btn-ghost btn-sm" onclick="document.getElementById('startDate').value='';document.getElementById('endDate').value='';loadJoinChart();">↺ אפס</button>
+        </div>
+        <div class="chart-container">
+          <canvas id="joinChart"></canvas>
+        </div>
+      </section>
+
+      <!-- ===== Giveaways ===== -->
+      <section id="giveaways" class="dashboard-card">
+        <h2><span class="section-icon">🎁</span> ניהול הגרלות</h2>
+
+        <form method="POST" action="/start-giveaway" id="giveawayForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>שם החדר</label>
+              <input type="text" name="giveawayChannel" placeholder="general" required>
+            </div>
+            <div class="form-group">
+              <label>משך ההגרלה</label>
+              <select name="giveawayDuration" id="giveawayDurationSelect">
+                <option value="5m">5 דקות</option>
+                <option value="10m">10 דקות</option>
+                <option value="30m">30 דקות</option>
+                <option value="1h">שעה</option>
+                <option value="2h">שעתיים</option>
+                <option value="6h">6 שעות</option>
+                <option value="12h">12 שעות</option>
+                <option value="1d" selected>יום</option>
+                <option value="3d">3 ימים</option>
+                <option value="7d">שבוע</option>
+                <option value="14d">שבועיים</option>
+                <option value="30d">חודש</option>
+                <option value="custom">מותאם אישית...</option>
+              </select>
+            </div>
+            <div class="form-group" id="customDurationGroup" style="display:none;">
+              <label>משך מותאם (לדוגמה: 2h, 45m, 3d)</label>
+              <input type="text" id="customDurationInput" placeholder="2h30m">
+            </div>
+            <div class="form-group">
+              <label>מספר זוכים</label>
+              <input type="number" name="giveawayWinners" placeholder="1" min="1" max="20" value="1" required>
+            </div>
+            <div class="form-group">
+              <label>הפרס</label>
+              <input type="text" name="giveawayPrize" placeholder="Nitro, Steam Key..." required>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="submit" class="btn-primary">🚀 התחל הגרלה</button>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+
+        <h3>🎉 הגרלות פעילות <span class="badge badge-active" id="activeBadge" style="display:none;">0</span></h3>
+        <div id="activeGiveawaysList">
+          <div class="empty-state"><div class="empty-icon">🎉</div><p>טוען הגרלות...</p></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3>🕑 הגרלות שהסתיימו <span class="badge badge-ended" id="endedBadge" style="display:none;">0</span></h3>
+        <div id="endedGiveawaysList">
+          <div class="empty-state"><div class="empty-icon">📭</div><p>טוען...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Edit Giveaway Modal ===== -->
+      <div id="editGiveawayModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;display:none;align-items:center;justify-content:center;">
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:450px;width:90%;backdrop-filter:blur(20px);">
+          <h2 style="margin-bottom:16px;">⏱️ עריכת זמן הגרלה</h2>
+          <input type="hidden" id="editGiveawayId">
+          <div class="form-group">
+            <label>זמן סיום חדש</label>
+            <input type="datetime-local" id="editGiveawayEndTime">
+          </div>
+          <div class="form-group">
+            <label>או הוסף זמן (לדוגמה: 1h, 30m, 2d)</label>
+            <input type="text" id="editGiveawayAddTime" placeholder="1h">
+          </div>
+          <div class="btn-group" style="margin-top:16px;">
+            <button class="btn-primary" onclick="submitEditGiveaway()">💾 שמור</button>
+            <button class="btn-ghost" onclick="closeEditModal()">ביטול</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Pick Winners Modal ===== -->
+      <div id="pickWinnersModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;">
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:550px;width:90%;backdrop-filter:blur(20px);max-height:80vh;overflow-y:auto;">
+          <h2 style="margin-bottom:4px;">🏆 בחירת זוכים ידנית</h2>
+          <p id="pickPrizeLabel" style="color:var(--text-muted);font-size:13px;margin-bottom:16px;"></p>
+          <input type="hidden" id="pickGiveawayId">
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <input type="text" id="pickSearchInput" placeholder="🔍 חפש משתתף..." oninput="filterParticipants()">
+          </div>
+
+          <div id="participantsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
+            <div class="empty-state"><p>טוען משתתפים...</p></div>
+          </div>
+
+          <div id="selectedWinners" style="display:none;margin-bottom:16px;padding:12px;background:rgba(124,92,252,0.08);border-radius:12px;border:1px solid rgba(124,92,252,0.2);">
+            <div style="font-weight:600;font-size:13px;margin-bottom:8px;color:var(--accent);">🏆 זוכים שנבחרו: <span id="selectedCount">0</span></div>
+            <div id="selectedList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <div class="btn-group" style="margin-top:16px;">
+            <button class="btn-primary" onclick="submitPickWinners()">🎉 סיים הגרלה עם הזוכים שנבחרו</button>
+            <button class="btn-ghost" onclick="closePickModal()">ביטול</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== [FEATURE 2] Welcome/Goodbye ===== -->
+      <section id="welcome" class="dashboard-card">
+        <h2><span class="section-icon">�</span> מערכת ברוכים הבאים / יציאה</h2>
+
+        <div class="feature-grid">
+          <div class="feature-box">
+            <h3>📥 הודעת כניסה</h3>
+            <form method="POST" action="/save-welcome">
+              <div class="form-group">
+                <label>
+                  <input type="checkbox" name="enabled" <%= config.welcome?.enabled ? 'checked' : '' %>> מופעל
+                </label>
+              </div>
+              <div class="form-group">
+                <label>שם ערוץ</label>
+                <input type="text" name="channelName" value="<%= config.welcome?.channelName || '' %>" placeholder="welcome">
+              </div>
+              <div class="form-group">
+                <label>הודעה <small>({user} {memberCount} {server} {tag})</small></label>
+                <textarea name="message" rows="3" placeholder="ברוך הבא {user}!"><%= config.welcome?.message || '' %></textarea>
+              </div>
+              <div class="form-group">
+                <label>צבע Embed</label>
+                <input type="color" name="color" value="<%= config.welcome?.color || '#7c5cfc' %>">
+              </div>
+              <button type="submit" class="btn-primary btn-sm">💾 שמור</button>
+            </form>
+          </div>
+
+          <div class="feature-box">
+            <h3>� הודעת יציאה</h3>
+            <form method="POST" action="/save-goodbye">
+              <div class="form-group">
+                <label>
+                  <input type="checkbox" name="enabled" <%= config.goodbye?.enabled ? 'checked' : '' %>> מופעל
+                </label>
+              </div>
+              <div class="form-group">
+                <label>שם ערוץ</label>
+                <input type="text" name="channelName" value="<%= config.goodbye?.channelName || '' %>" placeholder="goodbye">
+              </div>
+              <div class="form-group">
+                <label>הודעה <small>({user} {memberCount} {server})</small></label>
+                <textarea name="message" rows="3" placeholder="{user} עזב את השרת 😢"><%= config.goodbye?.message || '' %></textarea>
+              </div>
+              <div class="form-group">
+                <label>צבע Embed</label>
+                <input type="color" name="color" value="<%= config.goodbye?.color || '#ef4444' %>">
+              </div>
+              <button type="submit" class="btn-primary btn-sm">💾 שמור</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Filters ===== -->
+      <section id="filters" class="dashboard-card">
+        <h2><span class="section-icon">🛡️</span> סינון תוכן</h2>
+
+        <div class="filter-controls">
+          <form method="POST" action="/toggle-blockLinks" style="flex:1;min-width:180px;">
+            <button type="submit" class="toggle-btn <%= config.blockLinks ? 'active' : '' %>" style="width:100%;">
+              <span>🔗</span>
+              <span class="toggle-label">חסימת קישורים</span>
+              <span class="toggle-status <%= config.blockLinks ? 'on' : 'off' %>"><%= config.blockLinks ? "פעיל" : "כבוי" %></span>
+            </button>
+          </form>
+          <form method="POST" action="/toggle-blockPings" style="flex:1;min-width:180px;">
+            <button type="submit" class="toggle-btn <%= config.blockPings ? 'active' : '' %>" style="width:100%;">
+              <span>📢</span>
+              <span class="toggle-label">חסימת פינגים</span>
+              <span class="toggle-status <%= config.blockPings ? 'on' : 'off' %>"><%= config.blockPings ? "פעיל" : "כבוי" %></span>
+            </button>
+          </form>
+        </div>
+
+        <h3>📝 מילים אסורות (<%= config.forbiddenWords.length %>)</h3>
+        <form method="POST" action="/add-badword" style="margin-bottom:16px;">
+          <div class="form-row" style="grid-template-columns: 1fr auto;">
+            <input type="text" name="word" placeholder="הקלד מילה חדשה להוספה..." required>
+            <button type="submit" class="btn-primary btn-sm">➕ הוסף</button>
+          </div>
+        </form>
+
+        <div class="word-tags">
+          <% config.forbiddenWords.forEach(function(word) { %>
+            <span class="word-tag">
+              <%= word %>
+              <form method="POST" action="/remove-badword" style="display:inline;margin:0;padding:0;">
+                <input type="hidden" name="word" value="<%= word %>">
+                <button type="submit" class="remove-word" title="הסר מילה">✕</button>
+              </form>
+            </span>
+          <% }) %>
+        </div>
+      </section>
+
+      <!-- ===== Tickets ===== -->
+      <section id="ticket" class="dashboard-card">
+        <h2><span class="section-icon">🎟️</span> מערכת טיקטים</h2>
+        <form method="POST" action="/send-ticket-button">
+          <div class="ticket-form-grid">
+            <div class="form-group">
+              <label>שם החדר</label>
+              <input type="text" name="ticketChannel" placeholder="ticket-open" required>
+            </div>
+            <div class="form-group">
+              <label>קטגוריה לטיקטים סגורים</label>
+              <input type="text" name="closedCategory" placeholder="טיקטים סגורים">
+            </div>
+            <div class="form-group full-width">
+              <label>תוכן הודעת הטיקט</label>
+              <textarea name="ticketMessage" rows="3" placeholder="לחץ על הכפתור למטה כדי לפתוח טיקט..." required></textarea>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <button type="submit" class="btn-success">📩 שלח כפתור טיקט</button>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+
+        <h3>📂 לוג טיקטים אחרונים</h3>
+        <div id="ticketLogsList">
+          <div class="empty-state"><div class="empty-icon">📂</div><p>טוען לוגים...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Invites ===== -->
+      <section id="invites" class="dashboard-card">
+        <h2><span class="section-icon">📨</span> מי הזמין את מי</h2>
+
+        <!-- Invite Stats Summary -->
+        <div class="stats-box" id="inviteStats" style="margin-bottom:20px;">
+          <div class="stat">
+            <div class="stat-icon">📨</div>
+            <strong id="totalInvitesCount">0</strong>
+            <div class="stat-label">סה"כ הזמנות</div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon">👑</div>
+            <strong id="topInviterName">-</strong>
+            <div class="stat-label">מזמין מוביל</div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon">👥</div>
+            <strong id="uniqueInvitersCount">0</strong>
+            <div class="stat-label">מזמינים שונים</div>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div class="form-group" style="margin-bottom:16px;">
+          <input type="text" id="inviteSearch" placeholder="🔍 חפש לפי שם משתמש..." oninput="filterInvites()">
+        </div>
+
+        <div id="invitesList">
+          <div class="empty-state"><div class="empty-icon">📨</div><p>טוען נתוני הזמנות...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 6] Anti-Spam ===== -->
+      <section id="antispam" class="dashboard-card">
+        <h2><span class="section-icon">🔇</span> הגנת אנטי-ספאם</h2>
+        <form method="POST" action="/save-antispam">
+          <div class="form-group">
+            <label>
+              <input type="checkbox" name="enabled" <%= config.antiSpam?.enabled ? 'checked' : '' %>>
+              מערכת אנטי-ספאם מופעלת
+            </label>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>מקסימום הודעות</label>
+              <input type="number" name="maxMessages" value="<%= config.antiSpam?.maxMessages || 5 %>" min="2" max="20">
+              <small>כמות הודעות לפני השתקה</small>
+            </div>
+            <div class="form-group">
+              <label>חלון זמן (ms)</label>
+              <input type="number" name="timeWindow" value="<%= config.antiSpam?.timeWindow || 5000 %>" min="1000" step="1000">
+              <small>פרק זמן לספירת הודעות</small>
+            </div>
+            <div class="form-group">
+              <label>זמן השתקה (ms)</label>
+              <input type="number" name="muteDuration" value="<%= config.antiSpam?.muteDuration || 60000 %>" min="5000" step="1000">
+              <small>כמה זמן המשתמש מושתק</small>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">💾 שמור הגדרות</button>
+        </form>
+      </section>
+
+      <!-- ===== [FEATURE 4] Levels/XP ===== -->
+      <section id="levels" class="dashboard-card">
+        <h2><span class="section-icon">⭐</span> מערכת רמות ו-XP</h2>
+
+        <form method="POST" action="/save-levels-config" style="margin-bottom:24px;">
+          <div class="form-group">
+            <label>
+              <input type="checkbox" name="enabled" <%= config.levels?.enabled ? 'checked' : '' %>>
+              מערכת רמות מופעלת
+            </label>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>XP להודעה</label>
+              <input type="number" name="xpPerMessage" value="<%= config.levels?.xpPerMessage || 15 %>" min="1" max="100">
+            </div>
+            <div class="form-group">
+              <label>Cooldown (ms)</label>
+              <input type="number" name="xpCooldown" value="<%= config.levels?.xpCooldown || 60000 %>" min="5000" step="1000">
+            </div>
+            <div class="form-group">
+              <label>ערוץ עליית רמה</label>
+              <input type="text" name="levelUpChannel" value="<%= config.levels?.levelUpChannel || '' %>" placeholder="level-ups (ריק = באותו ערוץ)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>הודעת עליית רמה <small>({user} {level})</small></label>
+            <input type="text" name="levelUpMessage" value="<%= config.levels?.levelUpMessage || '' %>" placeholder="🎉 מזל טוב {user}! עלית לרמה **{level}**!">
+          </div>
+          <button type="submit" class="btn-primary btn-sm">💾 שמור</button>
+        </form>
+
+        <div class="divider"></div>
+        <h3>🏆 לידרבורד רמות</h3>
+        <div id="levelsLeaderboard">
+          <div class="empty-state"><div class="empty-icon">⭐</div><p>טוען...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 3] Auto-Responder ===== -->
+      <section id="autoreplies" class="dashboard-card">
+        <h2><span class="section-icon">🤖</span> תגובות אוטומטיות</h2>
+
+        <div class="form-row" style="grid-template-columns: 1fr 1fr auto;">
+          <div class="form-group">
+            <label>מילת טריגר</label>
+            <input type="text" id="arTrigger" placeholder="שלום">
+          </div>
+          <div class="form-group">
+            <label>תשובה <small>({user} {server})</small></label>
+            <input type="text" id="arResponse" placeholder="היי {user}! ברוך הבא 👋">
+          </div>
+          <div class="form-group" style="align-self:end;">
+            <button class="btn-primary btn-sm" onclick="addAutoReply()">➕ הוסף</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:4px;">
+          <label><input type="checkbox" id="arUseEmbed"> שלח כ-Embed</label>
+        </div>
+
+        <div class="divider"></div>
+        <h3>📋 תגובות קיימות</h3>
+        <div id="autoRepliesList">
+          <div class="empty-state"><div class="empty-icon">🤖</div><p>טוען...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 7] Scheduled Messages ===== -->
+      <section id="scheduled" class="dashboard-card">
+        <h2><span class="section-icon">📅</span> הודעות מתוזמנות</h2>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>שם ערוץ</label>
+            <input type="text" id="schedChannel" placeholder="general">
+          </div>
+          <div class="form-group">
+            <label>תאריך ושעה</label>
+            <input type="datetime-local" id="schedTime">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>תוכן ההודעה</label>
+          <textarea id="schedContent" rows="3" placeholder="ההודעה שתישלח בזמן הנבחר..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="addScheduledMsg()">📅 תזמן הודעה</button>
+
+        <div class="divider"></div>
+        <h3>📋 הודעות מתוזמנות</h3>
+        <div id="scheduledList">
+          <div class="empty-state"><div class="empty-icon">📅</div><p>טוען...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 8] Reaction Roles ===== -->
+      <section id="reactionroles" class="dashboard-card">
+        <h2><span class="section-icon">🏷️</span> Reaction Roles</h2>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">הגדר אימוג'י על הודעה — לחיצה על האימוג'י נותנת רול אוטומטית!</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Message ID</label>
+            <input type="text" id="rrMessageId" placeholder="1234567890123456789">
+          </div>
+          <div class="form-group">
+            <label>אימוג'י</label>
+            <input type="text" id="rrEmoji" placeholder="⭐">
+          </div>
+          <div class="form-group">
+            <label>שם רול (מדויק)</label>
+            <input type="text" id="rrRoleName" placeholder="Member">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addReactionRole()">🏷️ הוסף Reaction Role</button>
+
+        <div class="divider"></div>
+        <h3>📋 Reaction Roles קיימים</h3>
+        <div id="reactionRolesList">
+          <div class="empty-state"><div class="empty-icon">🏷️</div><p>טוען...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 5] Audit Log ===== -->
+      <section id="auditlog" class="dashboard-card">
+        <h2><span class="section-icon">📋</span> לוג פעולות</h2>
+        <p style="color:var(--text-secondary);margin-bottom:12px;">מעקב אחר כל הפעולות בשרת — כניסות, יציאות, מחיקות, עריכות, ספאם, רמות ועוד.</p>
+        <button class="btn-ghost btn-sm" onclick="fetchAuditLog()" style="margin-bottom:16px;">🔄 רענן</button>
+        <div id="auditLogList">
+          <div class="empty-state"><div class="empty-icon">📋</div><p>טוען לוג...</p></div>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 9] Backup ===== -->
+      <section id="backup" class="dashboard-card">
+        <h2><span class="section-icon">💾</span> גיבוי ויצוא שרת</h2>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">יצוא מידע השרת — רולים, ערוצים, הגדרות — לקובץ JSON.</p>
+        <button class="btn-primary" onclick="exportBackup()">📥 ייצא גיבוי</button>
+        <div class="divider"></div>
+        <div id="backupPreview" style="display:none;">
+          <h3>📄 תצוגה מקדימה</h3>
+          <pre id="backupData" style="white-space:pre-wrap;font-size:12px;color:var(--text-secondary);background:var(--bg-primary);padding:16px;border-radius:12px;max-height:400px;overflow-y:auto;border:1px solid var(--border);"></pre>
+        </div>
+      </section>
+
+      <!-- ===== [FEATURE 10] Bot Status ===== -->
+      <section id="botstatus" class="dashboard-card">
+        <h2><span class="section-icon">🔄</span> סטטוס מתחלף לבוט</h2>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">הבוט מחליף בין הודעות הסטטוס כל 15 שניות. משתנים: {memberCount} {giveawayCount}</p>
+
+        <div id="statusMessagesList">
+          <% (config.statusMessages || []).forEach(function(msg, i) { %>
+            <div class="form-group status-msg-row" style="display:flex;gap:8px;align-items:center;">
+              <input type="text" class="status-input" value="<%= msg %>" style="flex:1;">
+              <button class="btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+            </div>
+          <% }) %>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn-ghost btn-sm" onclick="addStatusRow()">➕ הוסף שורה</button>
+          <button class="btn-primary btn-sm" onclick="saveStatusMessages()">💾 שמור</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ===== Toast Notifications =====
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `${type === 'success' ? '✅' : '❌'} ${message}`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ===== Custom Duration Toggle =====
+    const durationSelect = document.getElementById('giveawayDurationSelect');
+    const customGroup = document.getElementById('customDurationGroup');
+    const customInput = document.getElementById('customDurationInput');
+
+    if (durationSelect) {
+      durationSelect.addEventListener('change', () => {
+        if (durationSelect.value === 'custom') {
+          customGroup.style.display = 'block';
+          customInput.required = true;
+        } else {
+          customGroup.style.display = 'none';
+          customInput.required = false;
+        }
+      });
+    }
+
+    // Handle custom duration on form submit
+    const giveawayForm = document.getElementById('giveawayForm');
+    if (giveawayForm) {
+      giveawayForm.addEventListener('submit', (e) => {
+        if (durationSelect.value === 'custom') {
+          const val = customInput.value.trim();
+          if (!val) { e.preventDefault(); showToast('הכנס משך זמן', 'error'); return; }
+          // Create hidden input with custom value
+          const hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = 'giveawayDuration';
+          hidden.value = val;
+          giveawayForm.appendChild(hidden);
+          durationSelect.removeAttribute('name');
+        }
+      });
+    }
+
+    // ===== Chart =====
+    let joinChartInstance;
+    async function loadJoinChart(start = '', end = '') {
+      let url = '/api/join-stats';
+      if (start || end) {
+        const params = new URLSearchParams();
+        if (start) params.append('start', start);
+        if (end) params.append('end', end);
+        url += `?${params.toString()}`;
+      }
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (joinChartInstance) joinChartInstance.destroy();
+
+      joinChartInstance = new Chart(document.getElementById('joinChart'), {
+        type: 'line',
+        data: {
+          labels: data.map(item => item.date),
+          datasets: [{
+            label: 'הצטרפויות ליום',
+            data: data.map(item => item.count),
+            borderColor: '#7c5cfc',
+            backgroundColor: 'rgba(124, 92, 252, 0.1)',
+            borderWidth: 2,
+            pointBackgroundColor: '#7c5cfc',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              labels: { color: '#9ca3af', font: { family: 'Inter', weight: '600' } }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(20, 20, 35, 0.95)',
+              titleColor: '#f0f0f5',
+              bodyColor: '#9ca3af',
+              borderColor: 'rgba(124, 92, 252, 0.3)',
+              borderWidth: 1,
+              cornerRadius: 8,
+              padding: 12
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#6b7280', font: { size: 11 } },
+              grid: { color: 'rgba(124, 92, 252, 0.06)' }
+            },
+            y: {
+              ticks: { color: '#6b7280', font: { size: 11 } },
+              grid: { color: 'rgba(124, 92, 252, 0.06)' },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    function filterJoinChart() {
+      const start = document.getElementById('startDate').value;
+      const end = document.getElementById('endDate').value;
+      loadJoinChart(start, end);
+    }
+
+    // ===== Countdown Helper =====
+    function formatCountdown(endAt) {
+      const diff = endAt - Date.now();
+      if (diff <= 0) return 'הסתיימה';
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      let parts = [];
+      if (d > 0) parts.push(`${d}י`);
+      if (h > 0) parts.push(`${h}ש`);
+      if (m > 0) parts.push(`${m}ד`);
+      if (d === 0 && h === 0) parts.push(`${s}שנ`);
+      return parts.join(' ');
+    }
+
+    // ===== Edit Giveaway Modal =====
+    function openEditModal(messageId, endAt) {
+      const modal = document.getElementById('editGiveawayModal');
+      modal.style.display = 'flex';
+      document.getElementById('editGiveawayId').value = messageId;
+      const d = new Date(endAt);
+      const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      document.getElementById('editGiveawayEndTime').value = local;
+      document.getElementById('editGiveawayAddTime').value = '';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editGiveawayModal').style.display = 'none';
+    }
+
+    async function submitEditGiveaway() {
+      const id = document.getElementById('editGiveawayId').value;
+      const newEndTime = document.getElementById('editGiveawayEndTime').value;
+      const addTime = document.getElementById('editGiveawayAddTime').value.trim();
+
+      try {
+        const res = await fetch(`/edit-giveaway/${id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newEndTime, addTime })
+        });
+        const result = await res.json();
+        if (result.success) {
+          showToast('זמן ההגרלה עודכן בהצלחה!');
+          closeEditModal();
+          fetchGiveaways();
+        } else {
+          showToast(result.error || 'שגיאה בעדכון', 'error');
+        }
+      } catch (err) {
+        showToast('שגיאה בעדכון ההגרלה', 'error');
+      }
+    }
+
+    // Close modal on background click
+    document.getElementById('editGiveawayModal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeEditModal();
+    });
+
+    // ===== Pick Winners =====
+    let allParticipants = [];
+    let selectedWinnerIds = new Set();
+
+    async function openPickModal(messageId) {
+      const modal = document.getElementById('pickWinnersModal');
+      modal.style.display = 'flex';
+      document.getElementById('pickGiveawayId').value = messageId;
+      document.getElementById('pickSearchInput').value = '';
+      selectedWinnerIds.clear();
+      updateSelectedUI();
+
+      document.getElementById('participantsList').innerHTML = '<div class="empty-state"><p>⏳ טוען משתתפים...</p></div>';
+
+      try {
+        const res = await fetch(`/api/giveaway-participants/${messageId}`);
+        const data = await res.json();
+        if (!data.success) {
+          document.getElementById('participantsList').innerHTML = `<div class="empty-state"><p>❌ ${data.error || 'שגיאה'}</p></div>`;
+          return;
+        }
+        allParticipants = data.participants || [];
+        document.getElementById('pickPrizeLabel').textContent = `🎁 ${data.prize} — מקסימום ${data.winnerCount} זוכים | ${allParticipants.length} משתתפים`;
+        renderParticipants(allParticipants);
+      } catch (err) {
+        document.getElementById('participantsList').innerHTML = '<div class="empty-state"><p>❌ שגיאה בטעינה</p></div>';
+      }
+    }
+
+    function closePickModal() {
+      document.getElementById('pickWinnersModal').style.display = 'none';
+      allParticipants = [];
+      selectedWinnerIds.clear();
+    }
+
+    document.getElementById('pickWinnersModal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closePickModal();
+    });
+
+    function filterParticipants() {
+      const q = document.getElementById('pickSearchInput').value.trim().toLowerCase();
+      if (!q) return renderParticipants(allParticipants);
+      renderParticipants(allParticipants.filter(p => p.username.toLowerCase().includes(q)));
+    }
+
+    function renderParticipants(list) {
+      const container = document.getElementById('participantsList');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state"><p>אין משתתפים</p></div>';
+        return;
+      }
+      container.innerHTML = list.map(p => {
+        const isSelected = selectedWinnerIds.has(p.id);
+        return `<div onclick="toggleWinner('${p.id}', '${p.username.replace(/'/g, "\\'")}')" 
+          style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:all 0.15s;
+          border:1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
+          background:${isSelected ? 'rgba(124,92,252,0.12)' : 'var(--bg-primary)'};">
+          <div style="width:20px;height:20px;border-radius:6px;border:2px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--accent);">
+            ${isSelected ? '✓' : ''}
+          </div>
+          <span style="flex:1;font-weight:500;">${p.username}</span>
+          <span style="font-size:11px;color:var(--text-muted);">${p.id}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleWinner(id, username) {
+      if (selectedWinnerIds.has(id)) {
+        selectedWinnerIds.delete(id);
+      } else {
+        selectedWinnerIds.add(id);
+      }
+      renderParticipants(
+        document.getElementById('pickSearchInput').value.trim()
+          ? allParticipants.filter(p => p.username.toLowerCase().includes(document.getElementById('pickSearchInput').value.trim().toLowerCase()))
+          : allParticipants
+      );
+      updateSelectedUI();
+    }
+
+    function updateSelectedUI() {
+      const container = document.getElementById('selectedWinners');
+      const list = document.getElementById('selectedList');
+      const count = document.getElementById('selectedCount');
+      if (selectedWinnerIds.size === 0) {
+        container.style.display = 'none';
+        return;
+      }
+      container.style.display = 'block';
+      count.textContent = selectedWinnerIds.size;
+      list.innerHTML = Array.from(selectedWinnerIds).map(id => {
+        const p = allParticipants.find(x => x.id === id);
+        return `<span style="background:var(--accent);color:#fff;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;">🏆 ${p ? p.username : id}</span>`;
+      }).join('');
+    }
+
+    async function submitPickWinners() {
+      const messageId = document.getElementById('pickGiveawayId').value;
+      const winnerIds = Array.from(selectedWinnerIds);
+      if (!winnerIds.length) return showToast('נא לבחור לפחות זוכה אחד', 'error');
+
+      try {
+        const res = await fetch(`/api/pick-winners/${messageId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ winnerIds })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('הזוכים נבחרו וההגרלה הסתיימה!');
+          closePickModal();
+          fetchGiveaways();
+        } else {
+          showToast(data.error || 'שגיאה', 'error');
+        }
+      } catch (err) {
+        showToast('שגיאה בבחירת זוכים', 'error');
+      }
+    }
+
+    // ===== Giveaways =====
+    let countdownIntervals = [];
+    async function fetchGiveaways() {
+      try {
+        countdownIntervals.forEach(i => clearInterval(i));
+        countdownIntervals = [];
+
+        const res = await fetch("/api/giveaways");
+        const giveaways = await res.json();
+        const active = giveaways.filter(g => !g.ended);
+        const ended = giveaways.filter(g => g.ended);
+
+        // Update stats
+        const countEl = document.getElementById('activeGiveawayCount');
+        if (countEl) countEl.textContent = active.length;
+
+        // Active badge
+        const activeBadge = document.getElementById('activeBadge');
+        if (activeBadge) { activeBadge.textContent = active.length; activeBadge.style.display = active.length > 0 ? 'inline-flex' : 'none'; }
+
+        // Ended badge
+        const endedBadge = document.getElementById('endedBadge');
+        if (endedBadge) { endedBadge.textContent = ended.length; endedBadge.style.display = ended.length > 0 ? 'inline-flex' : 'none'; }
+
+        const activeList = document.getElementById("activeGiveawaysList");
+        const endedList = document.getElementById("endedGiveawaysList");
+
+        if (active.length === 0) {
+          activeList.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><p>אין כרגע הגרלות פעילות</p></div>';
+        } else {
+          activeList.innerHTML = '<div class="giveaway-list"></div>';
+          const list = activeList.querySelector('.giveaway-list');
+          active.forEach((g, idx) => {
+            const countdownId = `countdown-${idx}`;
+            list.innerHTML += `
+              <div class="giveaway-item">
+                <div class="giveaway-info">
+                  <div class="giveaway-prize">🎁 ${g.prize}</div>
+                  <div class="giveaway-meta">
+                    <span>🏆 ${g.winnerCount} זוכים</span>
+                    <span>📅 ${new Date(g.endAt).toLocaleString("he-IL")}</span>
+                    <span class="countdown" id="${countdownId}">⏳ ${formatCountdown(g.endAt)}</span>
+                  </div>
+                </div>
+                <div class="giveaway-actions">
+                  <button class="btn-primary btn-sm" onclick="openPickModal('${g.messageId}')">🏆 בחר זוכים</button>
+                  <button class="btn-warning btn-sm" onclick="openEditModal('${g.messageId}', ${g.endAt})">⏱️ ערוך זמן</button>
+                  <form method="POST" action="/reroll-giveaway/${g.messageId}">
+                    <button class="btn-cyan btn-sm">🎲 רירול</button>
+                  </form>
+                  <form method="POST" action="/end-giveaway/${g.messageId}">
+                    <button class="btn-danger btn-sm">⛔ סיום</button>
+                  </form>
+                </div>
+              </div>`;
+
+            // Live countdown
+            const interval = setInterval(() => {
+              const el = document.getElementById(countdownId);
+              if (el) el.textContent = `⏳ ${formatCountdown(g.endAt)}`;
+            }, 1000);
+            countdownIntervals.push(interval);
+          });
+        }
+
+        if (ended.length === 0) {
+          endedList.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>אין עדיין הגרלות שהסתיימו</p></div>';
+        } else {
+          endedList.innerHTML = '<div class="giveaway-list"></div>';
+          const list = endedList.querySelector('.giveaway-list');
+          ended.forEach(g => {
+            list.innerHTML += `
+              <div class="giveaway-item" style="opacity:0.7;">
+                <div class="giveaway-info">
+                  <div class="giveaway-prize">🎁 ${g.prize}</div>
+                  <div class="giveaway-meta">
+                    <span>🏆 ${g.winnerCount} זוכים</span>
+                    <span>📅 הסתיימה: ${new Date(g.endAt).toLocaleString("he-IL")}</span>
+                  </div>
+                </div>
+                <div class="giveaway-actions">
+                  <form method="POST" action="/reroll-giveaway/${g.messageId}">
+                    <button class="btn-cyan btn-sm">🎲 רירול</button>
+                  </form>
+                  <form method="POST" action="/delete-giveaway">
+                    <input type="hidden" name="giveawayId" value="${g.messageId}">
+                    <button class="btn-danger btn-sm">🗑️ מחק</button>
+                  </form>
+                </div>
+              </div>`;
+          });
+        }
+      } catch (err) {
+        console.error("שגיאה בטעינת הגרלות:", err);
+      }
+    }
+
+    // ===== Invites =====
+    let invitesDataCache = [];
+
+    async function fetchInvites() {
+      try {
+        const [invitesRes, topRes] = await Promise.all([
+          fetch("/api/invites"),
+          fetch("/api/invites/top")
+        ]);
+        const invites = await invitesRes.json();
+        const topData = await topRes.json();
+        invitesDataCache = invites;
+
+        // Update stats
+        document.getElementById('totalInvitesCount').textContent = topData.totalInvites || 0;
+        document.getElementById('topInviterName').textContent = topData.topInviter || '-';
+        document.getElementById('uniqueInvitersCount').textContent = topData.uniqueInviters || 0;
+
+        renderInvites(invites);
+      } catch (err) {
+        console.error("שגיאה בטעינת הזמנות:", err);
+      }
+    }
+
+    function filterInvites() {
+      const query = document.getElementById('inviteSearch').value.trim().toLowerCase();
+      if (!query) return renderInvites(invitesDataCache);
+      const filtered = invitesDataCache.filter(inv =>
+        inv.username.toLowerCase().includes(query) ||
+        inv.invited.some(u => u.username.toLowerCase().includes(query))
+      );
+      renderInvites(filtered);
+    }
+
+    function renderInvites(invites) {
+      const list = document.getElementById("invitesList");
+
+      if (!invites || invites.length === 0) {
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">📨</div><p>אין נתוני הזמנות זמינים</p></div>';
+        return;
+      }
+
+      // Sort by count
+      invites.sort((a, b) => b.count - a.count);
+
+      let html = '<div class="invite-list">';
+      invites.forEach((inv, idx) => {
+        const rankClass = idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : '';
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const datesHtml = Object.entries(inv.dates || {}).map(([date, count]) =>
+          `<span style="background:rgba(124,92,252,0.12);padding:2px 8px;border-radius:6px;font-size:11px;">${date}: ${count}</span>`
+        ).join(' ');
+
+        const invitedListHtml = (inv.invited || []).map(u =>
+          `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;">
+            <span style="color:var(--accent);">→</span>
+            <span style="color:var(--text-primary);">${u.username}</span>
+            <span style="color:var(--text-muted);font-size:11px;">(${u.id})</span>
+          </div>`
+        ).join('');
+
+        html += `
+          <div class="invite-item" style="flex-direction:column;align-items:stretch;cursor:pointer;" onclick="this.querySelector('.invite-details').style.display = this.querySelector('.invite-details').style.display === 'none' ? 'block' : 'none'">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span class="invite-rank ${rankClass}">${medal}</span>
+              <span class="invite-user" style="flex:1;">${inv.username}</span>
+              <span class="invite-count">${inv.count} הזמנות</span>
+              <span style="font-size:11px;color:var(--text-muted);">▼ פרטים</span>
+            </div>
+            <div class="invite-details" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+              <div style="margin-bottom:8px;font-weight:600;color:var(--accent);font-size:13px;">👥 הזמין את:</div>
+              <div style="padding-right:12px;">${invitedListHtml || '<span style="color:var(--text-muted);">אין נתונים</span>'}</div>
+              ${datesHtml ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;"><span style="font-size:12px;color:var(--text-muted);margin-left:6px;">📅 תאריכים:</span>${datesHtml}</div>` : ''}
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+      list.innerHTML = html;
+    }
+
+    // ===== Ticket Logs =====
+    async function fetchTicketLogs() {
+      try {
+        const res = await fetch("/api/tickets");
+        const tickets = await res.json();
+        const container = document.getElementById("ticketLogsList");
+
+        if (!tickets || tickets.length === 0) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">📂</div><p>אין לוגים שמורים</p></div>';
+          return;
+        }
+
+        container.innerHTML = tickets.map(t => `
+          <div class="message-card" style="cursor:pointer;" onclick="this.querySelector('.ticket-msgs').style.display = this.querySelector('.ticket-msgs').style.display === 'none' ? 'block' : 'none'">
+            <div class="msg-label">📌 ${t.name}</div>
+            <div class="ticket-msgs" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <pre style="white-space:pre-wrap;font-size:13px;color:var(--text-secondary);background:var(--bg-primary);padding:12px;border-radius:8px;max-height:200px;overflow-y:auto;">${t.messages || 'אין הודעות'}</pre>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error("שגיאה בטעינת טיקטים:", err);
+      }
+    }
+
+    // ===== Navigation =====
+    function showSection(id) {
+      document.querySelectorAll(".dashboard-card").forEach(sec => sec.classList.remove("show"));
+      document.querySelectorAll(".sidebar-nav a").forEach(a => a.classList.remove("active"));
+
+      const target = document.getElementById(id);
+      if (target) target.classList.add("show");
+
+      const activeLink = document.querySelector(`.sidebar-nav a[data-section="${id}"]`);
+      if (activeLink) activeLink.classList.add("active");
+
+      history.replaceState(null, null, `#${id}`);
+      localStorage.setItem("lastSection", id);
+    }
+
+    // ===== [FEATURE 4] Levels Leaderboard =====
+    async function fetchLevels() {
+      try {
+        const res = await fetch("/api/levels");
+        const data = await res.json();
+        const container = document.getElementById("levelsLeaderboard");
+        if (!data.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">⭐</div><p>אין עדיין נתוני רמות</p></div>';
+          return;
+        }
+        container.innerHTML = '<div class="invite-list">' + data.slice(0, 20).map((u, i) => {
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`;
+          const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+          const xpNeeded = 5 * (u.level * u.level) + 50 * u.level + 100;
+          const pct = Math.min(100, Math.round((u.xp / xpNeeded) * 100));
+          return `<div class="invite-item">
+            <span class="invite-rank ${rankClass}">${medal}</span>
+            <span class="invite-user">${u.username}</span>
+            <span style="flex:1;margin:0 12px;">
+              <div style="background:rgba(124,92,252,0.15);border-radius:6px;height:8px;overflow:hidden;">
+                <div style="background:linear-gradient(90deg,#7c5cfc,#a78bfa);height:100%;width:${pct}%;border-radius:6px;transition:width 0.5s;"></div>
+              </div>
+            </span>
+            <span class="invite-count">Lv.${u.level} (${u.xp}/${xpNeeded} XP)</span>
+          </div>`;
+        }).join('') + '</div>';
+      } catch(err) { console.error("שגיאה בטעינת רמות:", err); }
+    }
+
+    // ===== [FEATURE 3] Auto-Responder =====
+    async function fetchAutoReplies() {
+      try {
+        const res = await fetch("/api/autoreplies");
+        const data = await res.json();
+        const container = document.getElementById("autoRepliesList");
+        if (!data.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">🤖</div><p>אין תגובות אוטומטיות</p></div>';
+          return;
+        }
+        container.innerHTML = data.map(ar => `
+          <div class="message-card" style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+            <div style="flex:1;">
+              <div class="msg-label">${ar.enabled ? '🟢' : '🔴'} טריגר: <strong>${ar.trigger}</strong></div>
+              <div class="msg-content" style="font-size:13px;margin-top:4px;">${ar.response} ${ar.useEmbed ? '<span class="badge badge-active" style="font-size:10px;">Embed</span>' : ''}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-warning btn-sm" onclick="toggleAutoReply('${ar.id}')">${ar.enabled ? '⏸️' : '▶️'}</button>
+              <button class="btn-danger btn-sm" onclick="deleteAutoReply('${ar.id}')">🗑️</button>
+            </div>
+          </div>`).join('');
+      } catch(err) { console.error(err); }
+    }
+
+    async function addAutoReply() {
+      const trigger = document.getElementById('arTrigger').value.trim();
+      const response = document.getElementById('arResponse').value.trim();
+      const useEmbed = document.getElementById('arUseEmbed').checked;
+      if (!trigger || !response) return showToast('נא למלא טריגר ותשובה', 'error');
+      const res = await fetch('/api/autoreplies', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({trigger, response, useEmbed}) });
+      const data = await res.json();
+      if (data.success) { showToast('תגובה אוטומטית נוספה!'); document.getElementById('arTrigger').value=''; document.getElementById('arResponse').value=''; fetchAutoReplies(); }
+    }
+
+    async function deleteAutoReply(id) {
+      await fetch('/api/autoreplies/delete', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+      showToast('תגובה נמחקה'); fetchAutoReplies();
+    }
+
+    async function toggleAutoReply(id) {
+      await fetch('/api/autoreplies/toggle', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+      fetchAutoReplies();
+    }
+
+    // ===== [FEATURE 7] Scheduled Messages =====
+    async function fetchScheduled() {
+      try {
+        const res = await fetch("/api/scheduled");
+        const data = await res.json();
+        const container = document.getElementById("scheduledList");
+        const pending = data.filter(s => !s.sent);
+        const sent = data.filter(s => s.sent);
+
+        if (!data.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>אין הודעות מתוזמנות</p></div>';
+          return;
+        }
+
+        let html = '';
+        if (pending.length) {
+          html += '<h4 style="margin:8px 0;color:var(--accent);">⏳ ממתינות</h4>';
+          html += pending.map(s => `
+            <div class="message-card" style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+              <div>
+                <div class="msg-label">📢 #${s.channelName} — ${new Date(s.sendAt).toLocaleString("he-IL")}</div>
+                <div class="msg-content" style="font-size:13px;">${s.content.substring(0, 80)}</div>
+              </div>
+              <button class="btn-danger btn-sm" onclick="deleteScheduled('${s.id}')">🗑️</button>
+            </div>`).join('');
+        }
+        if (sent.length) {
+          html += '<h4 style="margin:12px 0 8px;color:var(--text-muted);">✅ נשלחו</h4>';
+          html += sent.slice(0, 10).map(s => `
+            <div class="message-card" style="opacity:0.6;">
+              <div class="msg-label">📢 #${s.channelName} — ${new Date(s.sendAt).toLocaleString("he-IL")}</div>
+              <div class="msg-content" style="font-size:13px;">${s.content.substring(0, 80)}</div>
+            </div>`).join('');
+        }
+        container.innerHTML = html;
+      } catch(err) { console.error(err); }
+    }
+
+    async function addScheduledMsg() {
+      const channelName = document.getElementById('schedChannel').value.trim();
+      const sendAt = document.getElementById('schedTime').value;
+      const content = document.getElementById('schedContent').value.trim();
+      if (!channelName || !sendAt || !content) return showToast('נא למלא את כל השדות', 'error');
+      const res = await fetch('/api/scheduled', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channelName, sendAt, content}) });
+      const data = await res.json();
+      if (data.success) { showToast('הודעה תוזמנה בהצלחה!'); document.getElementById('schedContent').value=''; fetchScheduled(); }
+    }
+
+    async function deleteScheduled(id) {
+      await fetch('/api/scheduled/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+      showToast('הודעה מתוזמנת נמחקה'); fetchScheduled();
+    }
+
+    // ===== [FEATURE 8] Reaction Roles =====
+    async function fetchReactionRoles() {
+      try {
+        const res = await fetch("/api/reactionroles");
+        const data = await res.json();
+        const container = document.getElementById("reactionRolesList");
+        if (!data.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">🏷️</div><p>אין Reaction Roles מוגדרים</p></div>';
+          return;
+        }
+        container.innerHTML = data.map(rr => `
+          <div class="message-card" style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+            <div>
+              <div class="msg-label">${rr.emoji} → ${rr.roleName}</div>
+              <div class="msg-content" style="font-size:12px;">Message: ${rr.messageId}</div>
+            </div>
+            <button class="btn-danger btn-sm" onclick="deleteReactionRole('${rr.id}')">🗑️</button>
+          </div>`).join('');
+      } catch(err) { console.error(err); }
+    }
+
+    async function addReactionRole() {
+      const messageId = document.getElementById('rrMessageId').value.trim();
+      const emoji = document.getElementById('rrEmoji').value.trim();
+      const roleName = document.getElementById('rrRoleName').value.trim();
+      if (!messageId || !emoji || !roleName) return showToast('נא למלא את כל השדות', 'error');
+      const res = await fetch('/api/reactionroles', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({messageId, emoji, roleName}) });
+      const data = await res.json();
+      if (data.success) { showToast('Reaction Role נוסף!'); document.getElementById('rrMessageId').value=''; document.getElementById('rrEmoji').value=''; document.getElementById('rrRoleName').value=''; fetchReactionRoles(); }
+      else showToast(data.error || 'שגיאה', 'error');
+    }
+
+    async function deleteReactionRole(id) {
+      await fetch('/api/reactionroles/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) });
+      showToast('Reaction Role נמחק'); fetchReactionRoles();
+    }
+
+    // ===== [FEATURE 5] Audit Log =====
+    async function fetchAuditLog() {
+      try {
+        const res = await fetch("/api/auditlog?limit=100");
+        const data = await res.json();
+        const container = document.getElementById("auditLogList");
+        if (!data.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>אין פעולות בלוג</p></div>';
+          return;
+        }
+        container.innerHTML = '<div class="audit-list">' + data.map(log => `
+          <div class="audit-item">
+            <span class="audit-action">${log.action}</span>
+            <span class="audit-details">${log.details}</span>
+            <span class="audit-time">${new Date(log.timestamp).toLocaleString("he-IL")}</span>
+          </div>`).join('') + '</div>';
+      } catch(err) { console.error(err); }
+    }
+
+    // ===== [FEATURE 9] Backup =====
+    async function exportBackup() {
+      try {
+        const res = await fetch("/api/backup");
+        const data = await res.json();
+        document.getElementById('backupData').textContent = JSON.stringify(data, null, 2);
+        document.getElementById('backupPreview').style.display = 'block';
+
+        // Download as file
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `razbot-backup-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showToast('גיבוי יוצא בהצלחה!');
+      } catch(err) { showToast('שגיאה ביצוא', 'error'); }
+    }
+
+    // ===== [FEATURE 10] Bot Status =====
+    function addStatusRow() {
+      const list = document.getElementById('statusMessagesList');
+      const div = document.createElement('div');
+      div.className = 'form-group status-msg-row';
+      div.style.cssText = 'display:flex;gap:8px;align-items:center;';
+      div.innerHTML = `<input type="text" class="status-input" placeholder="טקסט סטטוס חדש..." style="flex:1;"><button class="btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>`;
+      list.appendChild(div);
+    }
+
+    async function saveStatusMessages() {
+      const inputs = document.querySelectorAll('.status-input');
+      const messages = Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
+      if (!messages.length) return showToast('נא להוסיף לפחות סטטוס אחד', 'error');
+      const res = await fetch('/save-status-messages', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({messages}) });
+      const data = await res.json();
+      if (data.success) showToast('סטטוסים נשמרו! (ייכנסו לתוקף בהפעלה מחדש)');
+    }
+
+    // ===== Init =====
+    document.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem("lastSection") || location.hash.substring(1) || "stats";
+      showSection(saved);
+
+      document.querySelectorAll(".sidebar-nav a").forEach(link => {
+        link.addEventListener("click", e => {
+          e.preventDefault();
+          showSection(link.dataset.section);
+        });
+      });
+
+      // Load all data
+      fetchGiveaways();
+      fetchInvites();
+      loadJoinChart();
+      fetchTicketLogs();
+      fetchLevels();
+      fetchAutoReplies();
+      fetchScheduled();
+      fetchReactionRoles();
+      fetchAuditLog();
+
+      // Auto-refresh
+      setInterval(fetchGiveaways, 30000);
+      setInterval(fetchInvites, 30000);
+      setInterval(fetchAuditLog, 60000);
+
+      // Show toast on URL param
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('toast')) {
+        showToast(decodeURIComponent(params.get('toast')));
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      }
+    });
+  </script>
+</body>
+</html>
